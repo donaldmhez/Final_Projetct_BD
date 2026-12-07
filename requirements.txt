@@ -1,1 +1,24 @@
-# Dépendances à définir et versionner ensemble.
+# Collecte des donnees API
+requests==2.34.2
+
+# Base de donnees PostgreSQL
+psycopg[binary]==3.3.9
+
+# Streaming Kafka
+confluent-kafka==2.16.2
+
+# Base de donnees Redis
+redis==8.2.0
+
+# Traitement des donnees
+pandas==3.1.2
+
+# Tableau de bord
+streamlit==1.68.0
+plotly==7.2.0
+
+# Variables d'environnement
+python-dotenv==1.2.4
+
+# Tests automatises
+pytest==9.2.0
