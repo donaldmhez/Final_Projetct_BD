@@ -1,7 +1,10 @@
+
 services:
+
+  # 1. Base de donnees PostgreSQL
+
   postgres:
     image: postgres:17
-    container_name: weather-postgres
     restart: unless-stopped
 
     environment:
@@ -11,7 +14,7 @@ services:
       TZ: ${TZ}
 
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${POSTGRES_EXTERNAL_PORT:-5433}:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -23,20 +26,28 @@ services:
       timeout: 5s
       retries: 5
 
+
+  # 2. Initialisation des permissions Kafka
+
   kafka-init-permissions:
     image: apache/kafka:3.9.1
     user: "0:0"
+
     entrypoint: ["/bin/sh", "-c"]
-    command: ["chown -R 1000:1000 /tmp/kraft-combined-logs"]
+
+    command:
+      - "chown -R 1000:1000 /tmp/kraft-combined-logs"
 
     volumes:
       - kafka_data:/tmp/kraft-combined-logs
 
     restart: "no"
 
+
+  # 3. Serveur Kafka
+
   kafka:
     image: apache/kafka:3.9.1
-    container_name: weather-kafka
     restart: unless-stopped
 
     depends_on:
@@ -70,6 +81,9 @@ services:
       retries: 10
       start_period: 30s
 
+
+  # 4. Creation automatique des topics Kafka
+
   kafka-init-topics:
     image: apache/kafka:3.9.1
 
@@ -82,19 +96,22 @@ services:
     command:
       - |
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "${KAFKA_TOPIC}" --partitions 4 --replication-factor 1
-
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "${KAFKA_REJECT_TOPIC}" --partitions 1 --replication-factor 1
-
         /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
 
     restart: "no"
 
+
+  # 5. Base Redis
+
   redis:
     image: redis:7.4-alpine
-    container_name: weather-redis
     restart: unless-stopped
 
-    command: ["redis-server", "--appendonly", "yes"]
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
 
     environment:
       TZ: ${TZ}
@@ -107,6 +124,109 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+
+  # 6. Pipeline Batch
+
+  batch:
+    build: .
+    image: weather-pipeline:1.0
+
+    env_file:
+      - .env
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    volumes:
+      - ./data:/app/data
+
+    command: ["python", "-m", "batch.main"]
+
+    restart: "no"
+
+
+  # 7. Producteur Kafka
+
+  producer:
+    build: .
+    image: weather-pipeline:1.0
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    depends_on:
+      kafka-init-topics:
+        condition: service_completed_successfully
+
+    command:
+      - python
+      - -m
+      - streaming.producer
+
+
+  # 8. Consommateur Kafka
+
+  consumer:
+    build: .
+    image: weather-pipeline:1.0
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+      redis:
+        condition: service_healthy
+
+      kafka-init-topics:
+        condition: service_completed_successfully
+
+    command:
+      - python
+      - -m
+      - streaming.consumer
+
+
+  # 9. Tableau de bord Streamlit
+
+  dashboard:
+    build: .
+    image: weather-pipeline:1.0
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      PYTHONPATH: /app
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+      redis:
+        condition: service_healthy
+
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8501}:8501"
+
+    command:
+      - streamlit
+      - run
+      - dashboard/app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+      - --browser.gatherUsageStats=false
+
+
+# Volumes persistants
 
 volumes:
   postgres_data:

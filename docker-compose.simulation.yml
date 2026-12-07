@@ -1,0 +1,27 @@
+
+services:
+
+  postgres:
+    ports: !override
+      - "127.0.0.1:5434:5432"
+
+  batch:
+    command:
+      - python
+      - -m
+      - batch.main
+      - --simulation
+
+    volumes: !override
+      - ./data/simulation:/app/data/simulation:ro
+
+  producer:
+    command:
+      - python
+      - -m
+      - streaming.producer
+      - --simulation
+
+  dashboard:
+    ports: !override
+      - "127.0.0.1:8502:8501"
