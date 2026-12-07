@@ -1,0 +1,36 @@
+# Git
+.git
+.gitignore
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python environments
+.venv/
+venv/
+env/
+
+# Python cache
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local editor configuration
+.vscode/
+.idea/
+
+# Logs and temporary files
+**/*.log
+**/*.tmp
+
+# Generated data
+data/raw/
+data/processed/
+
+# Test coverage
+.coverage
+htmlcov/

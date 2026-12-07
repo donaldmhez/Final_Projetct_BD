@@ -1,0 +1,40 @@
+# Variables d'environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Environnements virtuels Python
+.venv/
+venv/
+env/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Configuration locale des editeurs
+.vscode/
+.idea/
+
+# Journaux et fichiers temporaires
+*.log
+*.tmp
+
+# Donnees brutes generees
+data/raw/*
+!data/raw/.gitkeep
+
+# Donnees traitees generees
+data/processed/*
+!data/processed/.gitkeep
+
+# Couverture des tests
+.coverage
+htmlcov/
+
+# Fichiers systeme
+.DS_Store
+Thumbs.db
